@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MatchPulse - Análise Esportiva</title>
+    <!-- Ícones Modernos -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg-principal: #0f172a;
+            --bg-card: #1e293b;
+            --texto-claro: #f8fafc;
+            --texto-mutado: #94a3b8;
+            --verde-sucesso: #10b981;
+            --azul-destaque: #3b82f6;
+            --vermelho-alerta: #ef4444;
+            --borda: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-principal);
+            color: var(--texto-claro);
+            padding: 15px;
+            padding-bottom: 60px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--borda);
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+            color: var(--azul-destaque);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        header p {
+            font-size: 0.85rem;
+            color: var(--texto-mutado);
+            margin-top: 5px;
+        }
+
+        .container-partidas {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .card-partida {
+            background-color: var(--bg-card);
+            border-radius: 12px;
+            padding: 15px;
+            border: 1px solid var(--borda);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .titulo-partida {
+            font-size: 0.9rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: var(--texto-mutado);
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .inputs-equipes {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .grupo-input {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        label {
+            font-size: 0.75rem;
+            color: var(--texto-mutado);
+        }
+
+        input {
+            background-color: var(--bg-principal);
+            border: 1px solid var(--borda);
+            color: var(--texto-claro);
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--azul-destaque);
+        }
+
+        .btn-analisar {
+            width: 100%;
+            background-color: var(--azul-destaque);
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-analisar:hover {
+            background-color: #2563eb;
+        }
+
+        /* Grid de Resultados Internos */
+        .grid-resultados {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px dashed var(--borda);
+        }
+
+        .badge-resultado {
+            background-color: var(--bg-principal);
+            padding: 8px;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 0.8rem;
+        }
+
+        .badge-resultado span {
+            display: block;
+            font-weight: bold;
+            font-size: 0.95rem;
+            margin-top: 2px;
+        }
+
+        .cor-verde { color: var(--verde-sucesso); }
+        .cor-azul { color: var(--azul-destaque); }
+        .cor-vermelho { color: var(--vermelho-alerta); }
+
+        /* Controles de adicionar/remover no topo */
+        .controles-global {
+            max-width: 600px;
+            margin: 0 auto 15px auto;
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .btn-util {
+            flex: 1;
+            background-color: var(--borda);
+            color: var(--texto-claro);
+            border: none;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1><i data-lucide="activity"></i> MatchPulse</h1>
+        <p>Análise Preditiva de Linha de Gols (10 a 15 Jogos)</p>
+    </header>
+
+    <div class="controles-global">
+        <button class="btn-util" onclick="alterarQuantidade(1)"><i data-lucide="plus-circle"></i> Adicionar Jogo</button>
+        <button class="btn-util" onclick="alterarQuantidade(-1)"><i data-lucide="minus-circle"></i> Remover Jogo</button>
+    </div>
+
+    <div class="container-partidas" id="containerPartidas">
+        <!-- Os cards de partidas serão gerados dinamicamente via JS -->
+    </div>
+
+    <script>
+        // Inicializa com 10 partidas por padrão
+        let totalPartidas = 10; 
+
+        function gerenciarCards() {
+            const container = document.getElementById('containerPartidas');
+            container.innerHTML = '';
+
+            for (let i = 1; i <= totalPartidas; i++) {
+                const card = document.createElement('div');
+                card.className = 'card-partida';
+                card.id = `partida-${i}`;
+                card.innerHTML = `
+                    <div class="titulo-partida">
+                        <span>Jogo #${i}</span>
+                        <span id="status-${i}" class="cor-azul">Aguardando Dados</span>
+                    </div>
+                    <div class="inputs-equipes">
+                        <div class="grupo-input">
+                            <label>Média Gols Casa (Últimos 5)</label>
+                            <input type="number" step="0.1" id="casa-${i}" placeholder="Ex: 1.8">
+                        </div>
+                        <div class="grupo-input">
+                            <label>Média Gols Fora (Últimos 5)</label>
+                            <input type="number" step="0.1" id="fora-${i}" placeholder="Ex: 1.4">
+                        </div>
+                    </div>
+                    <button class="btn-analisar" onclick="calcularPartida(${i})">Analisar Cenários</button>
+                    
+                    <div class="grid-resultados" id="resultados-${i}" style="display: none;">
+                        <div class="badge-resultado">
+                            Ambos Marcam 1T
+                            <span id="btts-${i}">--</span>
+                        </div>
+                        <div class="badge-resultado">
+                            Tendência Geral
+                            <span id="tendencia-${i}">--</span>
+                        </div>
+                        <div class="badge-resultado">
+                            Quem Marca Primeiro
+                            <span id="primeiro-${i}">--</span>
+                        </div>
+                        <div class="badge-resultado">
+                            Confiança
+                            <span id="confianca-${i}">--</span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            }
+            // Reinicializa os ícones após gerar o HTML
+            lucide.createIcons();
+        }
+
+        function alterarQuantidade(valor) {
+            const novaQtd = totalPartidas + valor;
+            if (novaQtd >= 1 && novaQtd <= 15) {
+                totalPartidas = novaQtd;
+                gerenciarCards();
+            } else {
+                alert("O limite do aplicativo é de 1 a 15 partidas simultâneas.");
+            }
+        }
+
+        function calcularPartida(id) {
+            const mediaCasa = parseFloat(document.getElementById(`casa-${id}`).value);
+            const mediaFora = parseFloat(document.getElementById(`fora-${id}`).value);
+
+            if (isNaN(mediaCasa) || isNaN(mediaFora)) {
+                alert("Por favor, insira as médias de gols de ambas as equipes.");
+                return;
+            }
+
+            const somaMedias = mediaCasa + mediaFora;
+            
+            // Elementos de tela
+            const areaResultados = document.getElementById(`resultados-${id}`);
+            const status = document.getElementById(`status-${id}`);
+            const txtBtts = document.getElementById(`btts-${id}`);
+            const txtTendencia = document.getElementById(`tendencia-${id}`);
+            const txtPrimeiro = document.getElementById(`primeiro-${id}`);
+            const txtConfianca = document.getElementById(`confianca-${id}`);
+
+            // 1. Lógica Ambos Marcam 1º Tempo (Baseado em médias altas combinadas)
+            if (mediaCasa > 1.8 && mediaFora > 1.6) {
+                txtBtts.innerText = "OVER (Sim)";
+                txtBtts.className = "cor-verde";
+            } else {
+                txtBtts.innerText = "UNDER (Não)";
+                txtBtts.className = "cor-vermelho";
+            }
+
+            // 2. Lógica de Over / Under Geral
+            if (somaMedias >= 2.7) {
+                txtTendencia.innerText = "OVER 2.5 Gols";
+                txtTendencia.className = "cor-verde";
+            } else if (somaMedias <= 1.8) {
+                txtTendencia.innerText = "UNDER 2.5 Gols";
+                txtTendencia.className = "cor-vermelho";
+            } else {
+                txtTendencia.innerText = "OVER 1.5 Gols";
+                txtTendencia.className = "cor-azul";
+            }
+
+            // 3. Quem irá marcar / Abrir o placar
+            if (mediaCasa > mediaFora + 0.6) {
+                txtPrimeiro.innerText = "Equipe Casa";
+                txtPrimeiro.className = "cor-clara";
+            } else if (mediaFora > mediaCasa + 0.6) {
+                txtPrimeiro.innerText = "Equipe Fora";
+                txtPrimeiro.className = "cor-clara";
+            } else {
+                txtPrimeiro.innerText = "Ambas Marcam";
+                txtPrimeiro.className = "cor-verde";
+            }
+
+            // 4. Taxa de Confiança do Algoritmo
+            let confianca = Math.min(Math.round((somaMedias / 4.5) * 100), 98);
+            if (confianca < 50) confianca = 55; // piso mínimo para exibição analítica
+            txtConfianca.innerText = `${confianca}%`;
+
+            // Exibir painel e mudar status do card
+            status.innerText = "Analisado";
+            status.className = "cor-verde";
+            areaResultados.style.display = "grid";
+        }
+
+        // Inicialização automática ao abrir a página
+        gerenciarCards();
+    </script>
+</body>
+</html>
